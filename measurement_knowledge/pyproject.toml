@@ -1,0 +1,23 @@
+[tool.poetry]
+name = "measurement-knowledge"
+version = "0.1.0"
+description = "main server of measurement knowledge project"
+authors = ["vadimpechenin <vadim.pechenin2015@gmail.com>"]
+license = "MIT"
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = "^3.11"
+fastapi = "0.115.14"
+uvicorn = "0.35.0"
+sqlalchemy = "2.0.51"
+psycopg2-binary = "2.9.11"
+pydantic = "2.11.7"
+python-dotenv = "1.0.1"
+pytest = "8.4.1"
+httpx = "0.28.1"
+
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
