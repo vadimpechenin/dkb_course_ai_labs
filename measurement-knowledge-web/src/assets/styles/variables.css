@@ -1,0 +1,15 @@
+:root {
+  --color-primary: #1f5f8b;
+  --color-primary-dark: #164763;
+  --color-background: #f4f6f8;
+  --color-surface: #ffffff;
+  --color-text: #1c2733;
+  --color-text-muted: #5b6b7a;
+  --color-border: #d8e0e8;
+  --color-success: #2e7d32;
+  --color-error: #c62828;
+
+  --sidebar-width: 260px;
+  --header-height: 64px;
+  --content-max-width: 1400px;
+}
