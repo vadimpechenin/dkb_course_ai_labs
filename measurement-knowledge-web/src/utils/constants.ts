@@ -6,7 +6,34 @@ export const ROUTES = {
   parts: "/parts",
   devices: "/devices",
   knowledge: "/knowledge",
+  login: "/login",
+  labTasks: "/lab/tasks",
+  labAttempts: "/lab/attempts",
+  labStudents: "/lab/students",
+  labUsers: "/lab/users",
 } as const;
+
+export const labTaskPath = (taskId: string) => `/lab/tasks/${taskId}`;
+export const labAttemptPath = (attemptId: string) => `/lab/attempts/${attemptId}`;
+export const labAttemptRunPath = (attemptId: string) =>
+  `/lab/attempts/${attemptId}/run`;
+
+export const ROLE_LABELS: Record<string, string> = {
+  ADMIN: "Администратор",
+  TEACHER: "Преподаватель",
+  STUDENT: "Студент",
+};
+
+export const DIFFICULTY_LABELS: Record<string, string> = {
+  EASY: "Лёгкое",
+  MEDIUM: "Среднее",
+  HARD: "Сложное",
+};
+
+export const ATTEMPT_STATUS_LABELS: Record<string, string> = {
+  IN_PROGRESS: "В процессе",
+  COMPLETED: "Завершена",
+};
 
 export const PAGE_SIZE = 10;
 

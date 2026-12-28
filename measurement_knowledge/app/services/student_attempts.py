@@ -16,6 +16,7 @@ from app.db.models.user import User
 from app.schemas.student_attempts import (
     StudentAttemptComplete,
     StudentAttemptCreate,
+    StudentAttemptReview,
 )
 from app.services import lab_tasks as services_lab_tasks
 
@@ -176,6 +177,29 @@ def complete_attempt(
     attempt.score = total
     attempt.status = "COMPLETED"
     attempt.completed_at = datetime.now(timezone.utc)
+    if payload.comments is not None:
+        attempt.comments = payload.comments
+    db.flush()
+    return _details(db, [attempt])[0]
+
+
+def review_attempt(
+    db: Session, attempt_id: str, payload: StudentAttemptReview
+) -> dict:
+    """Проверка преподавателем: оценка и комментарий к завершённой попытке."""
+    attempt = crud_attempts.get_attempt(db, attempt_id)
+    if attempt is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Попытка {attempt_id} не найдена",
+        )
+    if attempt.status != "COMPLETED":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Оценить можно только завершённую попытку",
+        )
+    if payload.score is not None:
+        attempt.score = payload.score
     if payload.comments is not None:
         attempt.comments = payload.comments
     db.flush()

@@ -2,7 +2,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class StudentAttemptOut(BaseModel):
@@ -27,4 +27,13 @@ class StudentAttemptCreate(BaseModel):
 
 
 class StudentAttemptComplete(BaseModel):
+    comments: str | None = None
+
+
+class StudentAttemptReview(BaseModel):
+    """Оценка и комментарий преподавателя по завершённой попытке."""
+
+    score: Decimal | None = Field(
+        default=None, ge=0, le=100, max_digits=5, decimal_places=2
+    )
     comments: str | None = None

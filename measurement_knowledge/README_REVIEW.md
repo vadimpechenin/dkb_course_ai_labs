@@ -84,6 +84,25 @@
 - Источники: `/api/data-sources`
 - Экспертный подбор: `POST /api/expert/recommend`
 
+## API учебного модуля
+
+- Вход: `POST /api/auth/login` (JWT, `Authorization: Bearer <token>`)
+- Пользователи: `GET/POST /api/users`, `GET/PUT /api/users/{id}`, `GET /api/users/me`,
+  `GET /api/users/students` (преподаватель и администратор — только роль STUDENT)
+- Задания: `GET/POST /api/lab-tasks`, `GET/PUT/DELETE /api/lab-tasks/{id}`
+  (создание и изменение — преподаватель и администратор; студент видит только активные)
+- Требования: `GET/POST /api/lab-tasks/{id}/requirements`,
+  `PUT/DELETE /api/task-requirements/{id}`
+- Попытки: `POST /api/student-attempts` (только студент), `GET /api/student-attempts`,
+  `GET /api/student-attempts/{id}`, `POST /api/student-attempts/{id}/complete`,
+  `PUT /api/student-attempts/{id}/review` (оценка и комментарий преподавателя для
+  завершённой попытки)
+- Рекомендации попытки: `GET/POST /api/student-attempts/{id}/recommendations`
+- Ответы: `GET/POST /api/student-attempts/{id}/answers`, `GET/PUT /api/attempt-answers/{id}`
+
+Права: студент видит и изменяет только свои попытки, ответы и рекомендации
+(чужая попытка возвращает 403), создавать задания и выставлять оценки не может.
+
 ## Тестирование
 
 Unit-тесты логики правил и `/health` запускаются:

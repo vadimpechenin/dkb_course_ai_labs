@@ -1,7 +1,7 @@
 """Попытки выполнения лабораторных заданий, их рекомендации и ответы."""
 from fastapi import APIRouter, Query, status
 
-from app.api.deps import CurrentUser, DbSession, StudentUser
+from app.api.deps import CurrentUser, DbSession, StaffUser, StudentUser
 from app.schemas.attempt_answers import AttemptAnswerCreate, AttemptAnswerOut
 from app.schemas.attempt_recommendations import (
     AttemptRecommendationGenerate,
@@ -11,6 +11,7 @@ from app.schemas.student_attempts import (
     StudentAttemptComplete,
     StudentAttemptCreate,
     StudentAttemptOut,
+    StudentAttemptReview,
 )
 from app.services import attempt_answers as services_answers
 from app.services import attempt_recommendations as services_recommendations
@@ -58,6 +59,16 @@ def complete_attempt(
     user: StudentUser,
 ):
     return services_attempts.complete_attempt(db, user, attempt_id, payload)
+
+
+@router.put("/{attempt_id}/review", response_model=StudentAttemptOut)
+def review_attempt(
+    attempt_id: str,
+    payload: StudentAttemptReview,
+    db: DbSession,
+    _: StaffUser,
+):
+    return services_attempts.review_attempt(db, attempt_id, payload)
 
 
 @router.get(

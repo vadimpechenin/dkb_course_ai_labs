@@ -1,4 +1,6 @@
 """Тесты API попыток, рекомендаций и ответов учебного модуля."""
+from uuid import uuid4
+
 from tests.conftest import create_task_with_requirement, create_user, auth_headers
 
 
@@ -51,7 +53,7 @@ def test_create_attempt_inactive_task(client, teacher_headers, student_headers, 
         "/api/lab-tasks",
         headers=teacher_headers,
         json={
-            "code": "T-INACTIVE",
+            "code": f"T-INACTIVE-{uuid4().hex[:8]}",
             "name": "Недоступное задание",
             "part_id": blade_part_id,
             "is_active": False,
@@ -455,3 +457,174 @@ def test_complete_attempt_forbidden_for_teacher(client, teacher_headers, student
     )
 
     assert response.status_code == 403
+
+
+def _completed_attempt(client, teacher_headers, student_headers, blade_part_id, part_parameter_id):
+    task = create_task_with_requirement(
+        client, teacher_headers, blade_part_id, part_parameter_id
+    )
+    attempt = _start_attempt(client, student_headers, task["id"])
+    recommendations = _generate_recommendations(client, student_headers, attempt["id"])
+    answer = client.post(
+        f"/api/student-attempts/{attempt['id']}/answers",
+        headers=student_headers,
+        json={
+            "part_parameter_id": part_parameter_id,
+            "selected_device_id": recommendations[0]["device_id"],
+        },
+    )
+    assert answer.status_code == 201, answer.text
+    completed = client.post(
+        f"/api/student-attempts/{attempt['id']}/complete",
+        headers=student_headers,
+        json={},
+    )
+    assert completed.status_code == 200, completed.text
+    return completed.json()
+
+
+def test_teacher_reviews_completed_attempt(
+    client, teacher_headers, student_headers, blade_part_id, part_parameter_id
+):
+    attempt = _completed_attempt(
+        client, teacher_headers, student_headers, blade_part_id, part_parameter_id
+    )
+
+    response = client.put(
+        f"/api/student-attempts/{attempt['id']}/review",
+        headers=teacher_headers,
+        json={"score": 87.5, "comments": "Проверено преподавателем"},
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert float(body["score"]) == 87.5
+    assert body["comments"] == "Проверено преподавателем"
+    assert body["status"] == "COMPLETED"
+    assert body["username"]
+
+
+def test_review_requires_completed_attempt(
+    client, teacher_headers, student_headers, blade_part_id, part_parameter_id
+):
+    task = create_task_with_requirement(
+        client, teacher_headers, blade_part_id, part_parameter_id
+    )
+    attempt = _start_attempt(client, student_headers, task["id"])
+
+    response = client.put(
+        f"/api/student-attempts/{attempt['id']}/review",
+        headers=teacher_headers,
+        json={"score": 50},
+    )
+
+    assert response.status_code == 409
+
+
+def test_review_forbidden_for_student(
+    client, teacher_headers, student_headers, blade_part_id, part_parameter_id
+):
+    attempt = _completed_attempt(
+        client, teacher_headers, student_headers, blade_part_id, part_parameter_id
+    )
+
+    response = client.put(
+        f"/api/student-attempts/{attempt['id']}/review",
+        headers=student_headers,
+        json={"score": 100},
+    )
+
+    assert response.status_code == 403
+
+
+def test_review_unknown_attempt(client, teacher_headers):
+    response = client.put(
+        "/api/student-attempts/unknown-id/review",
+        headers=teacher_headers,
+        json={"score": 10},
+    )
+
+    assert response.status_code == 404
+
+
+def test_review_rejects_score_out_of_range(
+    client, teacher_headers, student_headers, blade_part_id, part_parameter_id
+):
+    attempt = _completed_attempt(
+        client, teacher_headers, student_headers, blade_part_id, part_parameter_id
+    )
+
+    response = client.put(
+        f"/api/student-attempts/{attempt['id']}/review",
+        headers=teacher_headers,
+        json={"score": 150},
+    )
+
+    assert response.status_code == 422
+
+
+def test_teacher_views_student_answers_and_recommendations(
+    client, teacher_headers, student_headers, blade_part_id, part_parameter_id
+):
+    attempt = _completed_attempt(
+        client, teacher_headers, student_headers, blade_part_id, part_parameter_id
+    )
+
+    answers = client.get(
+        f"/api/student-attempts/{attempt['id']}/answers", headers=teacher_headers
+    )
+    recommendations = client.get(
+        f"/api/student-attempts/{attempt['id']}/recommendations",
+        headers=teacher_headers,
+    )
+    details = client.get(
+        f"/api/student-attempts/{attempt['id']}", headers=teacher_headers
+    )
+
+    assert answers.status_code == 200
+    assert len(answers.json()) == 1
+    assert answers.json()[0]["device_name"]
+    assert recommendations.status_code == 200
+    assert recommendations.json()
+    assert details.status_code == 200
+    assert details.json()["task_name"]
+
+
+def test_other_student_cannot_read_or_change_attempt(
+    client, teacher_headers, student_headers, blade_part_id, part_parameter_id, db_session
+):
+    attempt = _completed_attempt(
+        client, teacher_headers, student_headers, blade_part_id, part_parameter_id
+    )
+    answer = client.get(
+        f"/api/student-attempts/{attempt['id']}/answers", headers=teacher_headers
+    ).json()[0]
+    other = create_user(db_session, "STUDENT")
+    other_headers = auth_headers(client, other.username)
+
+    responses = [
+        client.get(f"/api/student-attempts/{attempt['id']}", headers=other_headers),
+        client.get(
+            f"/api/student-attempts/{attempt['id']}/answers", headers=other_headers
+        ),
+        client.get(
+            f"/api/student-attempts/{attempt['id']}/recommendations",
+            headers=other_headers,
+        ),
+        client.get(f"/api/attempt-answers/{answer['id']}", headers=other_headers),
+        client.put(
+            f"/api/attempt-answers/{answer['id']}",
+            headers=other_headers,
+            json={"answer_comment": "Чужая правка"},
+        ),
+        client.post(
+            f"/api/student-attempts/{attempt['id']}/answers",
+            headers=other_headers,
+            json={
+                "part_parameter_id": part_parameter_id,
+                "selected_device_id": answer["selected_device_id"],
+            },
+        ),
+    ]
+
+    assert all(response.status_code == 403 for response in responses)

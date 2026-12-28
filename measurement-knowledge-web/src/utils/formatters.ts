@@ -42,6 +42,25 @@ export const formatTolerance = (parameter: PartParameter): string => {
 export const formatBoolean = (value: boolean): string =>
   value ? "Да" : "Нет";
 
+export const formatDateTime = (
+  value: string | null | undefined
+): string => {
+  if (!value) {
+    return "—";
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+  return date.toLocaleString("ru-RU", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
 export const formatScore = (value: Numeric | null | undefined): string => {
   const parsed = toNumber(value);
   if (parsed === null) {

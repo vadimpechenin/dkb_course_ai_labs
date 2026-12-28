@@ -22,6 +22,19 @@ def list_users(
     )
 
 
+def list_students(
+    db: Session,
+    *,
+    is_active: bool | None = None,
+    skip: int = 0,
+    limit: int = 100,
+) -> list[User]:
+    """Список студентов для преподавателя: только роль STUDENT."""
+    return crud_users.get_users(
+        db, role="STUDENT", is_active=is_active, skip=skip, limit=limit
+    )
+
+
 def get_user(db: Session, user_id: str) -> User:
     user = crud_users.get_user(db, user_id)
     if user is None:

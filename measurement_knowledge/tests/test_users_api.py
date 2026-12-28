@@ -9,7 +9,9 @@ def _username() -> str:
 
 
 def test_list_users_as_admin(client, admin_headers, student):
-    response = client.get("/api/users", headers=admin_headers)
+    response = client.get(
+        "/api/users", headers=admin_headers, params={"limit": 500}
+    )
 
     assert response.status_code == 200
     body = response.json()
@@ -126,3 +128,21 @@ def test_update_user_duplicate_username(client, admin_headers, student, teacher)
     )
 
     assert response.status_code == 409
+
+
+def test_list_students_for_teacher(client, teacher_headers, student):
+    response = client.get(
+        "/api/users/students", headers=teacher_headers, params={"limit": 500}
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert any(item["id"] == student.id for item in body)
+    assert all(item["role"] == "STUDENT" for item in body)
+    assert all("password_hash" not in item for item in body)
+
+
+def test_list_students_forbidden_for_student(client, student_headers):
+    response = client.get("/api/users/students", headers=student_headers)
+
+    assert response.status_code == 403

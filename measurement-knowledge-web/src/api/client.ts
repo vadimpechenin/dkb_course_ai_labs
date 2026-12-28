@@ -4,12 +4,42 @@ import type { ApiErrorBody } from "../types/common";
 
 const baseURL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api";
 
+const TOKEN_STORAGE_KEY = "mk_access_token";
+
+export const getStoredToken = (): string | null => {
+  try {
+    return localStorage.getItem(TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+};
+
+export const setStoredToken = (token: string | null): void => {
+  try {
+    if (token) {
+      localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    } else {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // хранилище недоступно — сессия живёт только до перезагрузки страницы
+  }
+};
+
 export const api = axios.create({
   baseURL,
   headers: {
     "Content-Type": "application/json",
   },
   timeout: 20000,
+});
+
+api.interceptors.request.use((config) => {
+  const token = getStoredToken();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
 });
 
 const healthURL = `${baseURL.replace(/\/api\/?$/, "")}/health`;
