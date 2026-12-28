@@ -13,7 +13,8 @@ class LabTask(Base):
     part_id = Column(
         String(50),
         ForeignKey("parts.id", ondelete="RESTRICT"),
-        nullable=False
+        nullable=False,
+        index=True
     )
 
     is_active = Column(Boolean, default=True, nullable=False)

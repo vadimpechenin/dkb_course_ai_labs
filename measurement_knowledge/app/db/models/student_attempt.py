@@ -9,19 +9,21 @@ class StudentAttempt(Base):
     user_id = Column(
         String(50),
         ForeignKey("users.id", ondelete="CASCADE"),
-        nullable=False
+        nullable=False,
+        index=True
     )
 
     task_id = Column(
         String(50),
         ForeignKey("lab_tasks.id", ondelete="RESTRICT"),
-        nullable=False
+        nullable=False,
+        index=True
     )
 
     started_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     completed_at = Column(DateTime(timezone=True))
 
-    status = Column(String(30), default="IN_PROGRESS", nullable=False)
+    status = Column(String(30), default="IN_PROGRESS", nullable=False, index=True)
     # IN_PROGRESS / COMPLETED
 
     score = Column(Numeric(5, 2))

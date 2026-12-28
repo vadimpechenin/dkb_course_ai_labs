@@ -1,7 +1,8 @@
 from sqlalchemy.orm import declarative_base, relationship
 from sqlalchemy import (
     Column, String, Integer, BigInteger, Boolean,
-    ForeignKey, Text, Float, TIMESTAMP, Date, DateTime, ARRAY, Numeric
+    ForeignKey, Text, Float, TIMESTAMP, Date, DateTime, ARRAY, Numeric,
+    Index, UniqueConstraint
 )
 from sqlalchemy.sql import func
 from sqlalchemy.dialects.postgresql import JSONB
@@ -25,5 +26,7 @@ __all__ = [
     "DateTime",
     "JSONB",
     "ARRAY",
-    "Numeric"
+    "Numeric",
+    "Index",
+    "UniqueConstraint"
 ]

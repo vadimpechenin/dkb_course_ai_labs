@@ -4,6 +4,19 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+# Признаки операции контроля, которые клиент может передать в context.
+ALLOWED_CONTEXT_FIELDS = frozenset({
+    "accessibility",
+    "contact_allowed",
+    "contact_required",
+    "inspection_stage",
+    "measurement_scope",
+    "multiple_features",
+    "rotation_available",
+    "datum_feature",
+    "device_error_check",
+})
+
 
 class RecommendationOut(BaseModel):
     """Строка rule_recommendations вместе с прибором и правилом."""
@@ -36,12 +49,7 @@ class ExpertRecommendRequest(BaseModel):
     @field_validator("context")
     @classmethod
     def validate_context(cls, value: dict[str, Any]) -> dict[str, Any]:
-        allowed = {
-            "accessibility", "contact_allowed", "contact_required",
-            "inspection_stage", "measurement_scope", "multiple_features",
-            "rotation_available", "datum_feature", "device_error_check",
-        }
-        unknown = set(value) - allowed
+        unknown = set(value) - ALLOWED_CONTEXT_FIELDS
         if unknown:
             raise ValueError(
                 "Недопустимые признаки контекста: " + ", ".join(sorted(unknown))

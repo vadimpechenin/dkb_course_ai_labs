@@ -8,7 +8,7 @@ class User(Base):
     username = Column(String(100), unique=True, nullable=False)
     full_name = Column(String(200), nullable=False)
 
-    role = Column(String(30), default="STUDENT", nullable=False)
+    role = Column(String(30), default="STUDENT", nullable=False, index=True)
     # STUDENT / TEACHER / ADMIN
 
     password_hash = Column(Text, nullable=False)

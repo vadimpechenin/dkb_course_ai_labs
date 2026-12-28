@@ -24,6 +24,8 @@ class Settings:
             ).split(",")
             if origin.strip()
         ]
+        self.secret_key = os.getenv("SECRET_KEY", "dev-secret-change-me")
+        self.access_token_ttl_minutes = int(os.getenv("ACCESS_TOKEN_TTL_MINUTES", "480"))
 
 
 settings = Settings()
